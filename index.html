@@ -1073,15 +1073,19 @@ function buildPlaneModel(cfg) {
     for (const s of [-1, 1]) {
       const ex = s * m.span * .27;
       const yy = (m.dihedral || .12) * Math.abs(ex) + (m.wingY || 0);
-      const nac = new THREE.Mesh(new THREE.CylinderGeometry(.3, .26, 2.5, 8), bodyMat);
+      const nacZ = -.25;
+      const nacLen = 2.5;
+      const cowlZ = nacZ - nacLen / 2 - .16;
+      const propZ = cowlZ - .22;
+      const nac = new THREE.Mesh(new THREE.CylinderGeometry(.3, .26, nacLen, 8), bodyMat);
       nac.rotation.x = Math.PI / 2;
-      nac.position.set(ex, yy - .03, -.2);
+      nac.position.set(ex, yy - .03, nacZ);
       root.add(nac);
       const cowl = new THREE.Mesh(new THREE.CylinderGeometry(.4, .34, .6, 8), noseMat);
       cowl.rotation.x = Math.PI / 2;
-      cowl.position.set(ex, yy - .03, noseZ + .55);
+      cowl.position.set(ex, yy - .03, cowlZ);
       root.add(cowl);
-      const p = addPropeller(root, noseZ + .15, 1.3, "#252a29", m.spinner, propBlades);
+      const p = addPropeller(root, propZ, 1.3, "#252a29", m.spinner, propBlades);
       p.position.x = ex; p.position.y = yy - .03;
       root.userData.propellers.push(p);
     }
@@ -1094,11 +1098,20 @@ function buildPlaneModel(cfg) {
       }
     }
   } else {
-    const p = addPropeller(root, noseZ - (m.engine === "radial" ? .65 : .75), m.propRadius || (m.engine === "radial" ? 1.55 : 1.45), "#252a29", m.spinner, propBlades);
+    let propZ;
+    if (m.engine === "radial") {
+      propZ = noseZ - .68;
+    } else {
+      const nl = m.noseLen || 2.0;
+      const noseCenter = noseZ - (nl - 1.4) * .5;
+      const noseFront = noseCenter - nl / 2;
+      propZ = noseFront - .26;
+    }
+    const p = addPropeller(root, propZ, m.propRadius || (m.engine === "radial" ? 1.55 : 1.45), "#252a29", m.spinner, propBlades);
     root.userData.propellers.push(p);
     if (m.engine === "inline") {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(.21, .024, 6, 14), accentMat);
-      ring.position.z = noseZ - .78; root.add(ring);
+      ring.position.z = propZ + .02; root.add(ring);
     }
   }
 
@@ -2317,8 +2330,8 @@ function buildMenuPlatform() {
   function updateMenu(dt) {
     menuPlaneSpin += dt;
     if (menuPlane) {
-      menuPlane.rotation.y = -.4 + Math.sin(menuPlaneSpin * .36) * .32;
-      menuPlane.position.y = .15 + Math.sin(menuPlaneSpin * 1.15) * .035;
+      menuPlane.rotation.y = -.4;
+      menuPlane.position.y = .15 + Math.sin(menuPlaneSpin * 1.15) * .02;
       for (const p of menuPlane.userData.propellers || []) p.rotation.z += dt * 5;
     }
     menuCamera.position.x = 9.2 + Math.sin(menuPlaneSpin * .18) * .35;
