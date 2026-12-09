@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="version" content="0.9.0">
+<meta name="description" content="铁翼 · 二战空战 v0.9.0 — 零依赖、零联网的浏览器 3D 街机空战">
 <title>铁翼 · 二战空战</title>
 <style>
 :root{
@@ -84,7 +86,6 @@ canvas.flag{display:block;width:38px;height:24px}
 #detailMeta{border-top:1px solid rgba(255,255,255,.08);padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:10px;color:#8997a1}
 #detailMeta b{display:block;color:#d8e0e4;font-size:10px;line-height:1.4;margin-top:3px;font-weight:500;overflow-wrap:anywhere}
 #detailMeta div{padding:5px 0}
-#detailMeta div:nth-child(2){grid-column:1/-1}
 .detail-footer{margin-top:auto;padding-top:20px;font-size:10px;line-height:1.7;color:#7f8d97;letter-spacing:.04em}
 .detail-footer b{color:var(--gold2)}
 #hud{position:fixed;inset:0;z-index:15;pointer-events:none;font-family:"DIN Alternate","PingFang SC",sans-serif}
@@ -113,7 +114,7 @@ canvas.flag{display:block;width:38px;height:24px}
 #radar canvas{display:block;width:112px;height:112px}
 .radar-label{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);font-size:8px;letter-spacing:.18em;color:rgba(214,181,109,.75);white-space:nowrap}
 @media(max-width:760px){#radar{width:92px;top:74px;left:10px;padding:4px}#radar canvas{width:84px;height:84px}.radar-label{font-size:6px;bottom:-13px}}
-#viewBadge{position:absolute;top:62px;left:50%;transform:translateX(-50%);display:none;padding:4px 10px;border:1px solid rgba(214,181,109,.45);background:rgba(7,12,16,.7);color:var(--gold2);font-size:9px;letter-spacing:.22em;text-shadow:0 1px 6px #000}
+#viewBadge{position:absolute;top:76px;left:50%;transform:translateX(-50%);display:none;padding:4px 10px;border:1px solid rgba(214,181,109,.45);background:rgba(7,12,16,.7);color:var(--gold2);font-size:9px;letter-spacing:.22em;text-shadow:0 1px 6px #000}
 #viewBadge.show{display:block}
 #crosshair{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);pointer-events:none;opacity:.92}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:rgba(240,212,154,.92);box-shadow:0 0 6px rgba(214,181,109,.65)}
@@ -145,6 +146,10 @@ canvas.flag{display:block;width:38px;height:24px}
 .btn:hover{background:rgba(214,181,109,.18);border-color:var(--gold)}
 .btn.ghost{border-color:rgba(255,255,255,.15);color:#aebac0;background:rgba(255,255,255,.03)}
 .btn.ghost:hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.07)}
+#desktopOnly{display:none;position:fixed;inset:0;z-index:100;background:#05080c;color:#e8edf1;align-items:center;justify-content:center;text-align:center;font-size:14px;line-height:1.9;letter-spacing:.04em}
+#desktopOnly>div{max-width:min(340px,86vw);padding:0 18px;box-sizing:border-box;word-break:break-word}
+#desktopOnly b{display:block;color:var(--gold2);font-size:18px;letter-spacing:.12em;margin-bottom:10px}
+@media(max-width:760px){#desktopOnly{display:flex}#menu,#hud{display:none!important}}
 #loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#05080c;color:var(--gold2);font-size:11px;letter-spacing:.28em}
 #guide{position:fixed;right:24px;bottom:205px;z-index:26;width:340px;display:flex;gap:10px;align-items:flex-end;pointer-events:none;opacity:0;transform:translateY(12px);transition:.28s;filter:drop-shadow(0 12px 30px rgba(0,0,0,.45))}
 #guide.show{opacity:1;transform:none}
@@ -186,6 +191,7 @@ canvas.flag{display:block;width:38px;height:24px}
 <body>
 <canvas id="gameCanvas"></canvas>
 
+<div id="desktopOnly"><div><b>本作需要键盘 + 鼠标</b><br>请使用桌面浏览器打开，移动端不提供触控飞行。</div></div>
 <div id="loading">正在装配战机 · LOADING</div>
 
 <div id="menu" class="overlay">
@@ -320,11 +326,17 @@ canvas.flag{display:block;width:38px;height:24px}
   <div class="guide-bubble">
     <div class="guide-name">云雀 · 新手教官 <span>INSTRUCTOR</span></div>
     <div id="guideText">先选一架战机。S 拉升，W 俯冲；起飞后按 G 收起落架。</div>
+    <button id="guideClose" title="收起">×</button>
   </div>
-  <button id="guideClose" title="收起">×</button>
 </div>
 
 <div id="toast"></div>
+<script>
+  window.addEventListener("error", function (e) {
+    var el = document.querySelector("#loading");
+    if (el) el.textContent = "资源加载失败，请确认 three.min.js 与 game.js 在同目录。";
+  });
+</script>
 <script>
 console.warn( 'Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation' );
 /**
@@ -471,7 +483,7 @@ const PLANES = [
     }
   },
   {
-    id: "mig3", nation: "ussr", name: "MiG-3", maker: "MIKoyAN-GUREVICH",
+    id: "mig3", nation: "ussr", name: "MiG-3", maker: "MIKOYAN-GUREVICH",
     role: "高空截击战斗机", desc: "修长的高空截击机，速度优秀，但低空转向偏重。",
     speed: 90, turn: 58, fire: 76, armor: 64,
     guns: "1 × 12.7mm + 2 × 7.62mm", gunCount: 3, fireRate: 12, damage: 5.8,
@@ -562,6 +574,218 @@ const PLANES = [
     }
   }
 ];
+
+const MODEL_EXTRAS = {
+  "p40": {
+    "wingShape": "straight",
+    "propBlades": 3,
+    "chin": true,
+    "shark": true,
+    "tailWheel": true,
+    "code": "ROCAF",
+    "fuselageR": 0.5,
+    "noseLen": 2.3,
+    "wingZ": -0.08,
+    "wingY": 0.02,
+    "wingThickness": 0.11,
+    "fin": "squared",
+    "guns": 3
+  },
+  "i16": {
+    "wingShape": "straight",
+    "propBlades": 2,
+    "cowlR": 0.72,
+    "noseLen": 1,
+    "wingY": -0.14,
+    "wingZ": -0.02,
+    "wingThickness": 0.13,
+    "tailWheel": false,
+    "code": "VVS",
+    "fuselageR": 0.5,
+    "fin": "short",
+    "guns": 2,
+    "noseColor": "#3d5a3d"
+  },
+  "p43": {
+    "wingShape": "straight",
+    "propBlades": 3,
+    "cowlR": 0.6,
+    "noseLen": 1.6,
+    "bellyScoop": true,
+    "wingZ": -0.12,
+    "wingY": -0.02,
+    "wingThickness": 0.1,
+    "code": "ROCAF",
+    "fuselageR": 0.5,
+    "fin": "squared",
+    "guns": 2
+  },
+  "p51": {
+    "wingShape": "laminar",
+    "propBlades": 4,
+    "noseLen": 2.7,
+    "bellyScoop": true,
+    "tailWheel": true,
+    "wingZ": -0.05,
+    "wingY": -0.04,
+    "wingThickness": 0.08,
+    "code": "USAAF",
+    "fin": "squared",
+    "fuselageR": 0.46,
+    "guns": 3,
+    "noseColor": "#c3c8c0"
+  },
+  "p47": {
+    "wingShape": "elliptical",
+    "propBlades": 4,
+    "cowlR": 0.92,
+    "noseLen": 1,
+    "bellyScoop": true,
+    "wingY": -0.1,
+    "wingZ": -0.24,
+    "wingThickness": 0.14,
+    "code": "USAAF",
+    "fuselageR": 0.65,
+    "fin": "tall",
+    "guns": 4,
+    "noseColor": "#d1c7a7"
+  },
+  "f4u": {
+    "wingShape": "gull",
+    "propBlades": 4,
+    "cowlR": 0.8,
+    "noseLen": 1,
+    "tailWheel": true,
+    "wingY": -0.16,
+    "wingZ": -0.2,
+    "wingThickness": 0.13,
+    "code": "USN",
+    "fuselageR": 0.55,
+    "fin": "squared",
+    "guns": 3,
+    "noseColor": "#28506e"
+  },
+  "yak3": {
+    "wingShape": "rounded",
+    "propBlades": 3,
+    "noseLen": 2.1,
+    "wingY": -0.02,
+    "wingZ": -0.05,
+    "wingThickness": 0.09,
+    "code": "VVS",
+    "fuselageR": 0.44,
+    "fin": "rounded",
+    "guns": 2,
+    "noseColor": "#3f5a45"
+  },
+  "la5": {
+    "wingShape": "straight",
+    "propBlades": 3,
+    "cowlR": 0.7,
+    "noseLen": 1,
+    "wingZ": -0.12,
+    "wingY": -0.04,
+    "wingThickness": 0.12,
+    "code": "VVS",
+    "fuselageR": 0.54,
+    "fin": "squared",
+    "guns": 2,
+    "noseColor": "#b94038"
+  },
+  "mig3": {
+    "wingShape": "straight",
+    "propBlades": 3,
+    "noseLen": 3.1,
+    "wingZ": -0.02,
+    "wingY": 0.02,
+    "wingThickness": 0.09,
+    "code": "VVS",
+    "fuselageR": 0.44,
+    "fin": "squared",
+    "guns": 2
+  },
+  "spitfire": {
+    "wingShape": "elliptical",
+    "propBlades": 4,
+    "noseLen": 2.2,
+    "wingZ": -0.04,
+    "wingY": -0.08,
+    "wingThickness": 0.08,
+    "fin": "rounded",
+    "code": "RAF",
+    "fuselageR": 0.45,
+    "guns": 2,
+    "noseColor": "#53614c"
+  },
+  "hurricane": {
+    "wingShape": "straight",
+    "propBlades": 3,
+    "noseLen": 2.1,
+    "wingRadiators": true,
+    "wingZ": -0.03,
+    "wingY": -0.06,
+    "wingThickness": 0.16,
+    "fin": "rounded",
+    "fuselageR": 0.54,
+    "guns": 3,
+    "noseColor": "#756b4d"
+  },
+  "typhoon": {
+    "wingShape": "straight",
+    "propBlades": 4,
+    "noseLen": 2.6,
+    "chin": true,
+    "stripe": true,
+    "wingZ": -0.05,
+    "wingY": -0.1,
+    "wingThickness": 0.15,
+    "fuselageR": 0.58,
+    "fin": "squared",
+    "guns": 3,
+    "noseColor": "#56634d"
+  },
+  "bf109": {
+    "wingShape": "rounded",
+    "propBlades": 3,
+    "noseLen": 2.2,
+    "wingZ": 0.02,
+    "wingY": 0.02,
+    "wingThickness": 0.09,
+    "fin": "rounded",
+    "noseColor": "#d4b04a",
+    "fuselageR": 0.45,
+    "guns": 2
+  },
+  "fw190": {
+    "wingShape": "clipped",
+    "propBlades": 3,
+    "cowlR": 0.78,
+    "noseLen": 1,
+    "wingZ": -0.02,
+    "wingY": -0.04,
+    "wingThickness": 0.12,
+    "noseColor": "#d4b04a",
+    "fuselageR": 0.56,
+    "fin": "squared",
+    "guns": 3
+  },
+  "bf110": {
+    "wingShape": "straight",
+    "propBlades": 3,
+    "noseLen": 1.3,
+    "wingZ": -0.1,
+    "wingY": -0.02,
+    "wingThickness": 0.13,
+    "code": "LW",
+    "fuselageR": 0.47,
+    "fin": "tall",
+    "guns": 4
+  }
+}
+
+// 单一数据源：每架机的 model 字段直接写尺寸/颜色；MODEL_EXTRAS 只补充
+// 内联 model 没有的键（翼形、螺旋桨、散热器、机鼻长度等），不再覆盖任何字段。
+PLANES.forEach(p => Object.assign(p.model, MODEL_EXTRAS[p.id] || {}));
 
 const PLANE_BY_ID = Object.fromEntries(PLANES.map(p => [p.id, p]));
 
@@ -759,23 +983,21 @@ function makeSunTexture() {
   });
 }
 
-const DETAIL = {
-  p40: { wingShape: "straight", canopy: "razor", propBlades: 3, chin: true, shark: true, tailWheel: true, code: "ROCAF", fuselageR: .5, noseLen: 2.3, span: 11.6, length: 9.8, wingZ: -.08, wingY: .02, wingThickness: .11, fin: "squared", guns: 3, body: "#4f5837", wingColor: "#59613f", belly: "#b3ae95" },
-  i16: { wingShape: "straight", canopy: "open", propBlades: 2, cowlR: .72, noseLen: 1.0, span: 8.4, length: 5.8, wingY: -.14, wingZ: -.02, wingThickness: .13, tailWheel: false, code: "VVS", fuselageR: .5, fin: "short", guns: 2, body: "#3d5a3d", wingColor: "#4b6a48", noseColor: "#3d5a3d", spinner: "#b7a36a" },
-  p43: { wingShape: "straight", canopy: "razor", propBlades: 3, cowlR: .6, noseLen: 1.6, bellyScoop: true, span: 11.0, length: 8.6, wingZ: -.12, wingY: -.02, wingThickness: .1, code: "ROCAF", fuselageR: .5, fin: "squared", guns: 2, body: "#9aa39c", wingColor: "#b0b5ac" },
-  p51: { wingShape: "laminar", canopy: "bubble", propBlades: 4, noseLen: 2.7, bellyScoop: true, tailWheel: true, span: 11.2, length: 9.8, wingZ: -.05, wingY: -.04, wingThickness: .08, code: "USAAF", fin: "squared", fuselageR: .46, guns: 3, body: "#c3c8c0", wingColor: "#d4d6cd", noseColor: "#c3c8c0", spinner: "#c33c37" },
-  p47: { wingShape: "elliptical", canopy: "bubble", propBlades: 4, cowlR: .92, noseLen: 1.0, bellyScoop: true, span: 13.4, length: 11.5, wingY: -.1, wingZ: -.24, wingThickness: .14, code: "USAAF", fuselageR: .65, fin: "tall", guns: 4, body: "#4b5a3f", wingColor: "#5b6a4c", noseColor: "#d1c7a7", spinner: "#c9a84c" },
-  f4u: { wingShape: "gull", canopy: "bubble", propBlades: 4, cowlR: .8, noseLen: 1.0, tailWheel: true, span: 12.8, length: 10.4, wingY: -.16, wingZ: -.2, wingThickness: .13, code: "USN", fuselageR: .55, fin: "squared", guns: 3, body: "#28506e", wingColor: "#22445e", noseColor: "#28506e", spinner: "#d7d7c9" },
-  yak3: { wingShape: "rounded", canopy: "razor", propBlades: 3, noseLen: 2.1, span: 9.2, length: 8.5, wingY: -.02, wingZ: -.05, wingThickness: .09, code: "VVS", fuselageR: .44, fin: "rounded", guns: 2, body: "#3f5a45", wingColor: "#4d6a52", noseColor: "#3f5a45", spinner: "#b7a36a" },
-  la5: { wingShape: "straight", canopy: "razor", propBlades: 3, cowlR: .7, noseLen: 1.0, span: 9.8, length: 8.7, wingZ: -.12, wingY: -.04, wingThickness: .12, code: "VVS", fuselageR: .54, fin: "squared", guns: 2, body: "#666f5f", wingColor: "#747d68", noseColor: "#b94038", spinner: "#b94038" },
-  mig3: { wingShape: "straight", canopy: "razor", propBlades: 3, noseLen: 3.1, span: 10.2, length: 8.3, wingZ: -.02, wingY: .02, wingThickness: .09, code: "VVS", fuselageR: .44, fin: "squared", guns: 2, body: "#506b4e", wingColor: "#5f7b58" },
-  spitfire: { wingShape: "elliptical", canopy: "bubble", propBlades: 4, noseLen: 2.2, span: 11.2, length: 9.1, wingZ: -.04, wingY: -.08, wingThickness: .08, fin: "rounded", code: "RAF", fuselageR: .45, guns: 2, body: "#53614c", wingColor: "#68745a", noseColor: "#53614c", spinner: "#c9b98f" },
-  hurricane: { wingShape: "straight", canopy: "razor", propBlades: 3, noseLen: 2.1, wingRadiators: true, span: 12.0, length: 9.8, wingZ: -.03, wingY: -.06, wingThickness: .16, fin: "rounded", fuselageR: .54, guns: 3, body: "#756b4d", wingColor: "#857851", belly: "#b8b39a", noseColor: "#756b4d", spinner: "#c9a84c" },
-  typhoon: { wingShape: "straight", canopy: "bubble", propBlades: 4, noseLen: 2.6, chin: true, stripe: true, span: 12.8, length: 9.8, wingZ: -.05, wingY: -.1, wingThickness: .15, fuselageR: .58, fin: "squared", guns: 3, body: "#56634d", wingColor: "#6b7358", noseColor: "#56634d" },
-  bf109: { wingShape: "rounded", canopy: "razor", propBlades: 3, noseLen: 2.2, span: 9.9, length: 8.9, wingZ: .02, wingY: .02, wingThickness: .09, fin: "rounded", noseColor: "#d4b04a", spinner: "#d4b04a", fuselageR: .45, guns: 2, body: "#5d625c", wingColor: "#6e7269" },
-  fw190: { wingShape: "clipped", canopy: "bubble", propBlades: 3, cowlR: .78, noseLen: 1.0, span: 10.5, length: 8.9, wingZ: -.02, wingY: -.04, wingThickness: .12, noseColor: "#d4b04a", spinner: "#d4b04a", fuselageR: .56, fin: "squared", guns: 3, body: "#5f655d", wingColor: "#72786b" },
-  bf110: { wingShape: "straight", canopy: "greenhouse", propBlades: 3, engine: "twin", noseLen: 1.3, span: 16.4, length: 12.6, wingZ: -.1, wingY: -.02, wingThickness: .13, code: "LW", fuselageR: .47, fin: "tall", guns: 4, body: "#5b625e", wingColor: "#6c736a" }
-};
+function makePropDiscTexture() {
+  return makeCanvasTexture(256, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const gr = g.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, w * .48);
+    gr.addColorStop(0, "rgba(230,240,242,.2)");
+    gr.addColorStop(.65, "rgba(220,232,236,.08)");
+    gr.addColorStop(.92, "rgba(220,232,236,.03)");
+    gr.addColorStop(1, "rgba(220,232,236,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+}
+
+const propDiscTexture = makePropDiscTexture();
+
+
 
 function makeWingGeometry(o) {
   const half = o.span / 2;
@@ -880,7 +1102,7 @@ function addPropeller(parent, z, radius, color, spinnerColor, blades = 3) {
     tip.rotation.z = i * Math.PI * 2 / blades;
     g.add(tip);
   }
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(radius * .92, 32), new THREE.MeshBasicMaterial({ color: "#c6d5d8", transparent: true, opacity: .10, side: THREE.DoubleSide, depthWrite: false }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(radius * .92, 32), new THREE.MeshBasicMaterial({ map: propDiscTexture, color: "#dce9ec", transparent: true, opacity: .08, side: THREE.DoubleSide, depthWrite: false }));
   g.add(disc);
   const spinner = new THREE.Mesh(new THREE.ConeGeometry(.18, .55, 10), new THREE.MeshStandardMaterial({ color: spinnerColor, roughness: .4, metalness: .35 }));
   spinner.rotation.x = -Math.PI / 2;
@@ -891,7 +1113,7 @@ function addPropeller(parent, z, radius, color, spinnerColor, blades = 3) {
 }
 
 function buildPlaneModel(cfg) {
-  const m = Object.assign({}, cfg.model, DETAIL[cfg.id] || {});
+  const m = cfg.model;
   const root = new THREE.Group();
   root.userData.propellers = [];
   root.userData.planeId = cfg.id;
@@ -999,7 +1221,7 @@ function buildPlaneModel(cfg) {
   }
 
   const tex = makeInsigniaTexture(cfg.nation);
-  const decalSize = Math.min(2.2, m.rootChord * .72);
+  const decalSize = Math.min(1.4, m.rootChord * .42);
   for (const s of [-1, 1]) {
     const dx = s * m.span * .34;
     const dy = (m.dihedral || .15) * Math.abs(dx) + (m.wingY || 0) + .08;
@@ -1162,7 +1384,7 @@ function buildPlaneModel(cfg) {
   root.add(gear);
   root.userData.gear = gear;
 
-  root.traverse(o => { if (o.isMesh) o.frustumCulled = true; });
+  root.traverse(o => { if (o.isMesh) { o.frustumCulled = true; o.castShadow = true; o.receiveShadow = true; } });
   return root;
 }
 
@@ -1183,13 +1405,33 @@ function buildMenuPlatform() {
 (() => {
   "use strict";
 
+  if (!window.THREE) {
+    const el = document.getElementById("loading");
+    if (el) el.textContent = "Three.js 加载失败：请确认 three.min.js 与页面在同一目录。";
+    return;
+  }
   const canvas = document.getElementById("gameCanvas");
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  } catch (err) {
+    const el = document.getElementById("loading");
+    if (el) el.textContent = "当前浏览器不支持 WebGL，无法运行本作。请更换 Chrome / Safari / Edge。";
+    return;
+  }
+  const lowPower = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  renderer.setPixelRatio(lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .86;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  canvas.addEventListener("webglcontextlost", e => {
+    e.preventDefault();
+    const el = document.getElementById("loading");
+    if (el) { el.classList.remove("hidden"); el.textContent = "WebGL 上下文丢失，请刷新页面继续。"; }
+  });
 
   const menuScene = new THREE.Scene();
   const gameScene = new THREE.Scene();
@@ -1208,6 +1450,9 @@ function buildMenuPlatform() {
     wave: 1,
     maxWaves: 3,
     kills: 0,
+    waveKills: 0,
+    waveDestroyed: 0,
+    waveTarget: 3,
     score: 0,
     lives: 3,
     target: null,
@@ -1218,8 +1463,8 @@ function buildMenuPlatform() {
     pendingWave: false,
     runwayY: 0,
     guideTimer: 0,
-    damageTip: false,
-    lastTime: performance.now(),
+    groundWarn: false,
+    bestScore: 0,
     toastTimer: 0
   };
 
@@ -1232,7 +1477,10 @@ function buildMenuPlatform() {
   let waveTimer = 0;
   let respawnTimer = 0;
   let gameTime = 0;
-  let audio = null;
+  let sunLight = null;
+  let sunTarget = null;
+  let hudLast = 0;
+  let runwayWarned = false;
 
   const ui = {
     loading: document.getElementById("loading"),
@@ -1285,6 +1533,59 @@ function buildMenuPlatform() {
     endText: document.getElementById("endText"),
     endScore: document.getElementById("endScore")
   };
+
+  function makeMarkerTexture() {
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 64;
+    const g = c.getContext("2d");
+    g.clearRect(0, 0, 64, 64);
+    g.fillStyle = "rgba(240,91,85,.9)";
+    g.beginPath(); g.moveTo(32, 6); g.lineTo(56, 54); g.lineTo(32, 44); g.lineTo(8, 54); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(255,230,190,.9)"; g.lineWidth = 2; g.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  const enemyMarkerTexture = makeMarkerTexture();
+
+  function makeTerrainTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const g = c.getContext("2d");
+    g.fillStyle = "#e2e2dc";
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1400; i++) {
+      const x = Math.random() * 512, y = Math.random() * 512;
+      const r = 4 + Math.random() * 30;
+      const v = 190 + Math.floor(Math.random() * 45);
+      g.fillStyle = `rgba(${v},${v + 4},${v - 6},${.035 + Math.random() * .07})`;
+      g.beginPath();
+      g.ellipse(x, y, r, r * (.4 + Math.random() * .8), Math.random() * Math.PI, 0, Math.PI * 2);
+      g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(46, 46);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }
+
+  const terrainTexture = makeTerrainTexture();
+
+  function disposeObject3D(obj) {
+    obj.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m.map && m.map !== propDiscTexture && m.map !== enemyMarkerTexture) m.map.dispose();
+          m.dispose();
+        }
+      }
+    });
+  }
 
   function showToast(text, ms = 1800) {
     ui.toast.textContent = text;
@@ -1373,11 +1674,13 @@ function buildMenuPlatform() {
     return 18 + 34 * Math.sin(x * .00115) * Math.cos(z * .00135)
       + 18 * Math.sin((x + z) * .00245)
       + 9 * Math.cos(x * .0041 - z * .0031)
-      + 5 * Math.sin(x * .007 + z * .005);
+      + 5 * Math.sin(x * .007 + z * .005)
+      + 2.8 * Math.sin(x * .012 + Math.cos(z * .009) * 1.7)
+      + 1.7 * Math.cos(z * .017 - x * .006);
   }
 
   function buildTerrain() {
-    const size = 22000, seg = 110;
+    const size = 22000, seg = lowPower ? 256 : 384;
     const geo = new THREE.PlaneGeometry(size, size, seg, seg);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
@@ -1386,48 +1689,101 @@ function buildMenuPlatform() {
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       let y = terrainHeight(x, z);
-      if (Math.abs(x) < 48 && Math.abs(z) < 238) y = terrainHeight(0, 0);
+      const flat = THREE.MathUtils.clamp(
+        Math.min((210 - Math.abs(x)) / 150, (420 - Math.abs(z)) / 220), 0, 1);
+      if (flat > 0) y = THREE.MathUtils.lerp(y, terrainHeight(0, 0), flat * flat * (3 - 2 * flat));
       pos.setY(i, y);
       const n = THREE.MathUtils.clamp((y - 5) / 90, 0, 1);
-      if (n < .28) c.setHSL(.25, .2, .22 + n * .25);
-      else if (n < .62) c.setHSL(.18, .26, .3 + n * .1);
-      else c.setHSL(.13, .18, .35 + n * .18);
+      const patch = Math.sin(x * .021 + Math.cos(z * .017) * 2.4) * .5 + .5;
+      if (n < .3) c.setHSL(.23, .16, .23 + n * .18 + patch * .02);
+      else if (n < .64) c.setHSL(.19, .18, .29 + n * .08 + patch * .025);
+      else c.setHSL(.14, .14, .34 + n * .1 + patch * .02);
       c.convertSRGBToLinear();
       colors.push(c.r, c.g, c.b);
     }
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: .02, flatShading: true });
+    const mat = new THREE.MeshStandardMaterial({ map: terrainTexture, vertexColors: true, roughness: .96, metalness: .01 });
     const terrain = new THREE.Mesh(geo, mat);
     terrain.receiveShadow = true;
+    terrain.castShadow = false;
     gameScene.add(terrain);
 
     const runway = new THREE.Group();
     const rw = new THREE.Mesh(new THREE.BoxGeometry(54, 1.2, 420), new THREE.MeshStandardMaterial({ color: "#3b4142", roughness: .85 }));
     rw.position.set(0, terrainHeight(0, 0) + 1.4, 0);
+    rw.receiveShadow = true;
     runway.add(rw);
     for (let i = -7; i <= 7; i++) {
       const line = new THREE.Mesh(new THREE.BoxGeometry(2.2, .05, 18), new THREE.MeshBasicMaterial({ color: "#c7c2a5" }));
       line.position.set(0, terrainHeight(0, 0) + 2.1, i * 26);
       runway.add(line);
     }
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(12, 16, 12), new THREE.MeshStandardMaterial({ color: "#353b3a", roughness: .8 }));
-    tower.position.set(40, terrainHeight(40, 50) + 8, 50);
+    const towerY = terrainHeight(40, 50);
+    const towerBase = new THREE.Mesh(new THREE.BoxGeometry(18, 3, 18), new THREE.MeshStandardMaterial({ color: "#262d2c", roughness: .9 }));
+    towerBase.position.set(40, towerY + 1.5, 50);
+    towerBase.castShadow = true; towerBase.receiveShadow = true;
+    runway.add(towerBase);
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(11, 15, 11), new THREE.MeshStandardMaterial({ color: "#46504d", roughness: .72, metalness: .1 }));
+    tower.position.set(40, towerY + 10.5, 50);
+    tower.castShadow = true; tower.receiveShadow = true;
     runway.add(tower);
+    const glassMat = new THREE.MeshStandardMaterial({ color: "#91b7bd", emissive: "#2b4d50", emissiveIntensity: .55, roughness: .22, metalness: .15 });
+    for (const [wx, wz, rot] of [[40, 44.42, 0], [40, 55.58, 0], [34.42, 50, Math.PI / 2], [45.58, 50, Math.PI / 2]]) {
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(9.2, 2.2, .16), glassMat);
+      glass.position.set(wx, towerY + 16.2, wz);
+      glass.rotation.y = rot;
+      runway.add(glass);
+    }
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(13.4, .28, 13.4), new THREE.MeshStandardMaterial({ color: "#b49a63", roughness: .55, metalness: .2 }));
+    lip.position.set(40, towerY + 14.9, 50);
+    lip.castShadow = true;
+    runway.add(lip);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(13, 1.2, 13), new THREE.MeshStandardMaterial({ color: "#202624", roughness: .8 }));
+    roof.position.set(40, towerY + 18.1, 50);
+    roof.castShadow = true;
+    runway.add(roof);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, 8, 6), new THREE.MeshStandardMaterial({ color: "#8b8265" }));
+    mast.position.set(40, towerY + 22, 50);
+    runway.add(mast);
+    for (let i = 0; i < 4; i++) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(6.5, .25, .12), new THREE.MeshBasicMaterial({ color: "#d6b56d" }));
+      win.position.set(40, towerY + 5 + i * 2.2, 44.45);
+      runway.add(win);
+    }
+    const sock = new THREE.Mesh(new THREE.ConeGeometry(.55, 3.2, 8), new THREE.MeshStandardMaterial({ color: "#c26d48", roughness: .8 }));
+    sock.rotation.z = Math.PI / 2;
+    sock.position.set(48, towerY + 21, 50);
+    runway.add(sock);
     gameScene.add(runway);
     return terrain;
   }
 
   function buildGameWorld() {
-    addSky(gameScene, 0x1e3b5b, 0x9fb5b2, new THREE.Vector3(-.35, .65, -.55));
-    addClouds(gameScene, 18, 1350, 2800);
-    gameScene.fog = new THREE.Fog(0x9eb1b3, 8500, 22000);
-    const hemi = new THREE.HemisphereLight(0xb7d2e2, 0x3f4638, .56);
+    addSky(gameScene, 0x3d7bab, 0xd3dcd2, new THREE.Vector3(-.35, .65, -.55));
+    addClouds(gameScene, lowPower ? 10 : 18, 1350, 2800);
+    gameScene.fog = new THREE.Fog(0xb6c4c2, 9000, 24000);
+    const hemi = new THREE.HemisphereLight(0xd8e9f2, 0x55604b, 1.05);
     gameScene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffe8c4, .95);
+    const sun = new THREE.DirectionalLight(0xffe8c4, 1.6);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = 6000;
+    sun.shadow.camera.left = -500;
+    sun.shadow.camera.right = 500;
+    sun.shadow.camera.top = 500;
+    sun.shadow.camera.bottom = -500;
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.bias = -.00025;
+    sun.shadow.normalBias = .12;
+    sunLight = sun;
+    sunTarget = new THREE.Object3D();
+    gameScene.add(sun.target);
+    sunTarget = sun.target;
     sun.position.set(-4000, 6000, 2500);
     gameScene.add(sun);
-    const fill = new THREE.DirectionalLight(0x87b9d0, .65);
+    const fill = new THREE.DirectionalLight(0x9cc7d8, .95);
     fill.position.set(3000, 1500, -4000);
     gameScene.add(fill);
     buildTerrain();
@@ -1449,6 +1805,7 @@ function buildMenuPlatform() {
         state.selectedNation = key;
         const first = PLANES.find(p => p.nation === key);
         state.selectedPlaneId = first.id;
+        saveSettings();
         renderRoster();
         renderSelection();
       };
@@ -1465,6 +1822,7 @@ function buildMenuPlatform() {
       card.querySelector(".flag-slot").appendChild(flagCanvas);
       card.onclick = () => {
         state.selectedPlaneId = p.id;
+        saveSettings();
         renderRoster();
         renderSelection();
       };
@@ -1482,13 +1840,13 @@ function buildMenuPlatform() {
     requestAnimationFrame(() => {
       ui.statBars.querySelectorAll("i").forEach(el => { el.style.width = el.dataset.v + "%"; });
     });
-    ui.metaSpeed.textContent = `${Math.round(480 + cfg.speed * 2.65)} km/h`;
+    ui.metaSpeed.textContent = `${Math.round((95 + cfg.speed * .45) * 1.42 * 3.6)} km/h`;
     ui.metaFire.textContent = cfg.guns;
     ui.metaTurn.textContent = `${cfg.turn} / 100`;
     ui.metaArmor.textContent = `${cfg.armor} / 100`;
     if (menuPlane) {
       menuScene.remove(menuPlane);
-      menuPlane.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+      disposeObject3D(menuPlane);
     }
     menuPlane = buildPlaneModel(cfg);
     menuPlane.position.set(0, .15, 0);
@@ -1497,7 +1855,29 @@ function buildMenuPlatform() {
     menuScene.add(menuPlane);
   }
 
+  function saveSettings() {
+    try {
+      localStorage.setItem("tieyi.settings", JSON.stringify({
+        nation: state.selectedNation,
+        planeId: state.selectedPlaneId,
+        best: state.bestScore || 0
+      }));
+    } catch (e) {}
+  }
+
+  function loadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("tieyi.settings") || "{}");
+      if (saved.planeId && PLANE_BY_ID[saved.planeId]) {
+        state.selectedPlaneId = saved.planeId;
+        state.selectedNation = PLANE_BY_ID[saved.planeId].nation;
+      }
+      state.bestScore = saved.best || 0;
+    } catch (e) {}
+  }
+
   function setupMenuUI() {
+    loadSettings();
     renderRoster();
     renderSelection();
   }
@@ -1531,16 +1911,49 @@ function buildMenuPlatform() {
   ui.hud.classList.add("hidden");
 
 
+  const BALANCE = {
+    // 1 世界单位 = 1 米；玩家结构围绕 100 浮动（93~103），敌机按装甲 60~100
+    playerHealthBase: 76,
+    playerHealthPerArmor: .28,
+    enemyHealthBase: 60,
+    enemyHealthPerArmor: 1.15,
+    enemyHealthMin: 60,
+    enemyHealthMax: 100,
+    volleyBase: 4.5,
+    volleyPerFire: 2.0 / 30,
+    dpsBase: 35,
+    dpsPerFire: 25 / 30,
+    heatCool: .28,
+    heatBurstSeconds: 4.2,
+    overheatTime: 2.5,
+    invulnTime: 2.0,
+    enemyBulletDamage: 2.0,
+    enemyBurst: 3,
+    collisionDamagePlayer: 14,
+    collisionDamageEnemy: 34,
+    collisionCooldown: 1.4
+  };
+
   function combatStats(cfg, enemy) {
+    const projectiles = Math.min(4, Math.max(2, cfg.gunCount || 2));
+    const volleyRate = BALANCE.volleyBase + (cfg.fire - 70) * BALANCE.volleyPerFire;
+    const targetDps = BALANCE.dpsBase + (cfg.fire - 70) * BALANCE.dpsPerFire;
+    const damage = Math.max(1.5, Math.min(3.6, targetDps / volleyRate / projectiles));
+    const health = enemy
+      ? THREE.MathUtils.clamp(
+          BALANCE.enemyHealthBase + (cfg.armor - 60) * BALANCE.enemyHealthPerArmor,
+          BALANCE.enemyHealthMin, BALANCE.enemyHealthMax)
+      : Math.min(100, BALANCE.playerHealthBase + cfg.armor * BALANCE.playerHealthPerArmor);
     return {
-      baseSpeed: 175 + cfg.speed * 1.2,
-      maxHealth: (78 + cfg.armor * .86) * (enemy ? .55 : 1.1),
+      baseSpeed: 95 + cfg.speed * .45,
+      maxHealth: health,
       turnRate: .7 + cfg.turn * .0068,
       pitchRate: .92 + cfg.turn * .007,
       rollRate: 1.5 + cfg.turn * .011,
-      fireRate: cfg.fireRate,
-      damage: cfg.damage,
-      radius: 7.5
+      fireRate: volleyRate,
+      damage,
+      projectiles,
+      radius: (cfg.model.span || 10) * .32
     };
   }
 
@@ -1553,6 +1966,13 @@ function buildMenuPlatform() {
       this.model = buildPlaneModel(cfg);
       this.group.add(this.model);
       this.group.userData.aircraft = this;
+      if (enemy) {
+        const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: enemyMarkerTexture, transparent: true, depthTest: false, depthWrite: false }));
+        marker.scale.set(7, 7, 1);
+        marker.position.set(0, 8, 0);
+        marker.renderOrder = 20;
+        this.group.add(marker);
+      }
       this.pos = new THREE.Vector3();
       this.quat = new THREE.Quaternion();
       this.speed = this.stats.baseSpeed * .76;
@@ -1560,12 +1980,18 @@ function buildMenuPlatform() {
       this.maxHealth = this.stats.maxHealth;
       this.alive = true;
       this.fireCooldown = .2;
-      this.ammo = enemy ? Infinity : 1800;
+      const rounds = 84 + (cfg.gunCount || 2) * 4;
+      this.ammoMax = enemy ? Infinity : Math.max(18, Math.round(rounds / Math.max(2, Math.min(4, cfg.gunCount || 2))));
+      this.ammo = this.ammoMax;
+      this.invulnerable = 0;
       this.reload = 0;
       this.velocity = new THREE.Vector3();
       this.hitTimer = 0;
+      this.collideCooldown = 0;
+      this.aiState = "pursue";
       this.onGround = false;
       this.gearDown = !enemy;
+      this.autoThrottle = !enemy;
       this.heat = 0;
       this.overheated = false;
       this.overheatTimer = 0;
@@ -1603,17 +2029,36 @@ function buildMenuPlatform() {
         });
       }
     }
+    hitTest(p0, p1) {
+      const r = Math.max(2.2, this.stats.radius * .34);
+      const span = this.cfg.model.span || 10;
+      const points = [
+        [0, 0, 0],
+        [-span * .28, 0, 0],
+        [span * .28, 0, 0],
+        [0, 0, (this.cfg.model.length || 8) * .22]
+      ];
+      for (const [x, y, z] of points) {
+        const c = new THREE.Vector3(x, y, z).applyQuaternion(this.quat).add(this.pos);
+        if (segmentSphere(p0, p1, c, r) >= 0) return true;
+      }
+      return false;
+    }
     dispose() {
       gameScene.remove(this.group);
-      this.group.traverse(o => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) {
-          if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
-          else o.material.dispose();
-        }
-      });
+      disposeObject3D(this.group);
     }
   }
+
+  // 子弹与粒子对象池：避免每发子弹/每颗粒子新建并销毁几何与材质
+  const bulletGeo = new THREE.CylinderGeometry(1, 1, 1.8, 5);
+  const bulletMats = {
+    player: new THREE.MeshBasicMaterial({ color: 0xffdf8a, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false }),
+    enemy: new THREE.MeshBasicMaterial({ color: 0xff765c, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })
+  };
+  const bulletPool = [];
+  const MAX_BULLET_POOL = 320;
+  const UP_AXIS = new THREE.Vector3(0, 1, 0);
 
   class Bullet {
     constructor(pos, dir, speed, owner, damage, color, radius = .2) {
@@ -1623,14 +2068,19 @@ function buildMenuPlatform() {
       this.speed = speed;
       this.owner = owner;
       this.damage = damage;
+      this.radius = radius;
       this.life = 1.7;
       this.alive = true;
-      const geo = new THREE.CylinderGeometry(radius, radius, 1.8, 5);
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false });
-      this.mesh = new THREE.Mesh(geo, mat);
-      this.mesh.position.copy(pos);
-      this.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.dir);
-      gameScene.add(this.mesh);
+      let mesh = bulletPool.pop();
+      if (!mesh) mesh = new THREE.Mesh(bulletGeo, bulletMats.player);
+      mesh.material = owner && owner.enemy ? bulletMats.enemy : bulletMats.player;
+      if (color !== undefined && !owner) mesh.material = bulletMats.player;
+      mesh.visible = true;
+      mesh.scale.set(radius, 1, radius);
+      mesh.position.copy(pos);
+      mesh.quaternion.setFromUnitVectors(UP_AXIS, this.dir);
+      this.mesh = mesh;
+      gameScene.add(mesh);
     }
     update(dt) {
       this.prev.copy(this.pos);
@@ -1643,10 +2093,11 @@ function buildMenuPlatform() {
       if (!this.alive) return;
       this.alive = false;
       gameScene.remove(this.mesh);
-      this.mesh.geometry.dispose();
-      this.mesh.material.dispose();
+      this.mesh.visible = false;
+      if (bulletPool.length < MAX_BULLET_POOL) bulletPool.push(this.mesh);
     }
   }
+
 
   function segmentSphere(p0, p1, center, radius) {
     const dx = p1.x - p0.x, dy = p1.y - p0.y, dz = p1.z - p0.z;
@@ -1665,11 +2116,24 @@ function buildMenuPlatform() {
     return -1;
   }
 
+  const particleGeo = new THREE.SphereGeometry(1, 4, 3);
+  const particlePool = [];
+  const MAX_PARTICLE_POOL = 600;
+
   function spawnParticle(pos, color, size, velocity, life, additive = true) {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(size, 4, 3), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false }));
+    let mesh = particlePool.pop();
+    if (!mesh) {
+      mesh = new THREE.Mesh(particleGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+    }
+    const mat = mesh.material;
+    mat.color.setHex(color);
+    mat.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
+    mat.opacity = 1;
+    mesh.scale.setScalar(size);
     mesh.position.copy(pos);
+    mesh.visible = true;
     gameScene.add(mesh);
-    particles.push({ mesh, vel: velocity.clone(), life, maxLife: life, gravity: -3 });
+    particles.push({ mesh, size, vel: velocity.clone(), life, maxLife: life, gravity: -3 });
   }
 
   function spawnExplosion(pos, color = 0xffb35c, count = 24) {
@@ -1694,11 +2158,11 @@ function buildMenuPlatform() {
       p.mesh.position.addScaledVector(p.vel, dt);
       const a = Math.max(0, p.life / p.maxLife);
       p.mesh.material.opacity = a;
-      p.mesh.scale.setScalar(.5 + (1 - a) * .7);
+      p.mesh.scale.setScalar(p.size * (.5 + (1 - a) * .7));
       if (p.life <= 0) {
         gameScene.remove(p.mesh);
-        p.mesh.geometry.dispose();
-        p.mesh.material.dispose();
+        p.mesh.visible = false;
+        if (particlePool.length < MAX_PARTICLE_POOL) particlePool.push(p.mesh);
         particles.splice(i, 1);
       }
     }
@@ -1710,7 +2174,11 @@ function buildMenuPlatform() {
     enemies = [];
     bullets.forEach(b => b.kill());
     bullets = [];
-    particles.forEach(p => { gameScene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); });
+    particles.forEach(p => {
+      gameScene.remove(p.mesh);
+      p.mesh.visible = false;
+      if (particlePool.length < MAX_PARTICLE_POOL) particlePool.push(p.mesh);
+    });
     particles = [];
     state.target = null;
     state.locked = false;
@@ -1719,14 +2187,21 @@ function buildMenuPlatform() {
   }
 
   function spawnWave() {
+    state.waveKills = 0;
+    state.waveDestroyed = 0;
+    state.waveTarget = 3;
     enemies.forEach(e => e.dispose());
     enemies = [];
     const pool = PLANES.filter(p => p.nation !== player.cfg.nation);
     for (let i = 0; i < 3; i++) {
       const cfg = pool[Math.floor(Math.random() * pool.length)];
       const e = new Aircraft(cfg, true);
-      const side = i === 0 ? -1 : (i === 1 ? 1 : 0);
-      e.pos.set(side * (220 + Math.random() * 210), 430 + Math.random() * 190, -560 - Math.random() * 280);
+      const angle = -Math.PI / 2 + i * Math.PI * 2 / 3 + (Math.random() - .5) * .35;
+      const dist = 560 + Math.random() * 300;
+      const ex = player.pos.x + Math.cos(angle) * dist;
+      const ez = player.pos.z + Math.sin(angle) * dist;
+      const ey = Math.max(player.pos.y + 80 + Math.random() * 180, terrainHeight(ex, ez) + 220);
+      e.pos.set(ex, ey, ez);
       e.lookAtPoint(player.pos);
       e.speed = e.stats.baseSpeed * .58;
       e.group.position.copy(e.pos);
@@ -1742,6 +2217,11 @@ function buildMenuPlatform() {
     state.mode = "playing";
     state.wave = 1;
     state.kills = 0;
+    state.waveKills = 0;
+    state.waveDestroyed = 0;
+    state.waveTarget = 3;
+    state.groundWarn = false;
+    runwayWarned = false;
     state.score = 0;
     state.lives = 3;
     state.target = null;
@@ -1751,7 +2231,6 @@ function buildMenuPlatform() {
     state.rearView = false;
     if (ui.viewBadge) ui.viewBadge.classList.remove("show");
     state.pendingWave = true;
-    state.damageTip = false;
     state.runwayY = terrainHeight(0, 0) + 2.2;
     keys.fire = false;
     waveTimer = 0;
@@ -1765,6 +2244,7 @@ function buildMenuPlatform() {
     player.speed = 0;
     player.onGround = true;
     player.gearDown = true;
+    player.autoThrottle = true;
     gameScene.add(player.group);
     state.mouse.x = window.innerWidth / 2;
     state.mouse.y = window.innerHeight / 2;
@@ -1777,6 +2257,7 @@ function buildMenuPlatform() {
     document.body.style.cursor = "none";
     updateHUD();
     guideSay("欢迎，飞行员。我们已经停在跑道上。等速度起来后按住 S 抬轮；起飞后按 G 收起落架。持续开火会过热。", 9000);
+    updateHUD(true);
     gameCamera.position.copy(player.pos).add(new THREE.Vector3(0, 6, 22));
   }
 
@@ -1802,7 +2283,9 @@ function buildMenuPlatform() {
     document.body.style.cursor = "default";
     ui.endEyebrow.textContent = win ? "MISSION COMPLETE" : "MISSION FAILED";
     ui.endTitle.textContent = win ? "空战胜利" : "机体损失";
-    ui.endText.textContent = win ? `你击落了 ${state.kills} 架敌机，守住了这片空域。` : `你被击落了。本次战绩：${state.kills} 架敌机。`;
+    state.bestScore = Math.max(state.bestScore || 0, state.score);
+    saveSettings();
+    ui.endText.textContent = win ? `你击落了 ${state.kills} 架敌机，守住了这片空域。最高分 ${state.bestScore}。` : `你被击落了。本次战绩：${state.kills} 架敌机。最高分 ${state.bestScore}。`;
     ui.endScore.textContent = String(state.score).padStart(4, "0");
   }
 
@@ -1856,19 +2339,26 @@ function buildMenuPlatform() {
     player.health = player.maxHealth;
     player.onGround = false;
     player.gearDown = false;
-    player.pos.set(0, 500, 0);
+    player.pos.set(0, 620, 520);
     player.quat.identity();
     player.speed = player.stats.baseSpeed * .78;
-    player.ammo = 1800;
+    player.ammo = player.ammoMax;
     player.reload = 0;
+    player.heat = 0;
+    player.overheated = false;
+    player.overheatTimer = 0;
+    player.hitTimer = 0;
+    player.smokeTimer = 0;
     player.fireCooldown = 0;
+    player.invulnerable = BALANCE.invulnTime;
     gameScene.add(player.group);
     state.locked = false;
     state.target = null;
-    showToast("新机体升空 · 继续战斗", 1200);
+    showToast("新机体升空 · 2 秒保护", 1500);
+    updateHUD(true);
   }
 
-  function killEnemy(e, byPlayer) {
+  function killEnemy(e, credit = "player") {
     if (!e.alive) return;
     e.alive = false;
     spawnExplosion(e.pos, 0xffb35c, 30);
@@ -1881,13 +2371,18 @@ function buildMenuPlatform() {
       ui.lockBox.style.opacity = 0;
       ui.leadDot.style.opacity = 0;
     }
-    if (byPlayer) {
+    state.waveDestroyed++;
+    if (credit === "player" || credit === "collision") {
       state.kills++;
-      const gain = 150 + state.wave * 50;
-      state.score += gain;
-      feed(`击落 <b>${e.cfg.name}</b> · +${gain}`);
-      if (state.kills === 1) guideSay("第一滴血！别咬得太死，保持速度，打完就脱离。右键可以持续跟踪目标。", 7000);
+      state.waveKills++;
     }
+    let gain = 0;
+    if (credit === "player") gain = 150 + state.wave * 50;
+    else if (credit === "collision") gain = Math.round((150 + state.wave * 50) * .5);
+    else gain = Math.round((150 + state.wave * 50) * .3);
+    state.score += gain;
+    feed(`${credit === "crash" ? "坠毁" : "击落"} <b>${e.cfg.name}</b> · +${gain}`);
+    if (credit === "player" && state.kills === 1) guideSay("第一滴血！别咬得太死，保持速度，打完就脱离。右键可以持续跟踪目标。", 7000);
     if (enemies.length === 0) waveTimer = 2.4;
     updateHUD();
   }
@@ -1902,8 +2397,10 @@ function buildMenuPlatform() {
   function takeOff(p, auto = false) {
     if (!p || !p.onGround) return;
     p.onGround = false;
-    p.pos.y = Math.max(p.pos.y + 30, state.runwayY + 30);
-    p.quat.multiply(new THREE.Quaternion().setFromAxisAngle(localX, .14));
+    p.autoThrottle = false;
+    runwayWarned = false;
+    p.pos.y = Math.max(p.pos.y + 9, state.runwayY + 11);
+    p.quat.multiply(tempQ.setFromAxisAngle(localX, .12));
     p.gearDown = true;
     showToast(auto ? "跑道尽头 · 自动拉起" : "起飞成功 · 按 G 收起落架", 1800);
     guideSay("起飞成功。按 G 收起落架；右键锁定目标，左键点射。注意 S 拉升、W 俯冲，枪管会过热。", 8000);
@@ -1914,11 +2411,35 @@ function buildMenuPlatform() {
     const p = player;
     if (p.onGround) {
       const forward = p.forward(new THREE.Vector3());
-      p.speed = Math.min(p.stats.baseSpeed * .8, p.speed + p.stats.baseSpeed * 1.1 * dt);
+      const overRunway = Math.abs(p.pos.x) < 28 && p.pos.z < 208 && p.pos.z > -208;
+      const braking = !!(keys.b || keys.w);
+      const throttle = !!(keys.s || keys.shift || p.autoThrottle);
+      let taxiTarget = keys.shift ? p.stats.baseSpeed * .55 : p.stats.baseSpeed * .24;
+      if (braking || !overRunway || !throttle) taxiTarget = 0;
+      p.speed += (taxiTarget - p.speed) * Math.min(1, dt * (braking ? 3.4 : (keys.shift ? 1.1 : .8)));
+      p.speed = Math.max(0, p.speed);
+
+      // 地面滑行转向（A/D），低速时 B 可倒车脱离跑道尽头
+      const steer = (keys.a ? 1 : 0) - (keys.d ? 1 : 0);
+      if (steer) p.quat.multiply(tempQ.setFromAxisAngle(localY, steer * .55 * dt)).normalize();
+      if (braking && p.speed < 2) p.pos.addScaledVector(forward, -8 * dt);
+
       p.pos.addScaledVector(forward, p.speed * dt);
+      p.pos.x = THREE.MathUtils.clamp(p.pos.x, -90, 90);
+      if (p.pos.z < -200) p.pos.z = -200;
+      if (p.pos.z <= -200) {
+        // 刚好顶到跑道尽头：按住 S 且速度够就拉起，否则提示倒车脱离
+        if (keys.s && p.speed > p.stats.baseSpeed * .18) takeOff(p, true);
+        else if (!runwayWarned) { runwayWarned = true; showToast("已到跑道尽头 · 按住 S 拉起，或 B 倒车", 2000); }
+      } else if (p.pos.z > 206) {
+        p.pos.z = 206;
+        if (!runwayWarned) { runwayWarned = true; showToast("已到跑道起点 · A/D 掉头后加速", 1800); }
+      } else if (p.pos.z < -170) {
+        runwayWarned = false;
+      }
       p.pos.y = state.runwayY + 3.2;
       p.velocity.copy(forward).multiplyScalar(p.speed);
-      if ((keys.s && p.speed > p.stats.baseSpeed * .22) || p.pos.z < -175) takeOff(p, !keys.s);
+      if (keys.s && p.speed > p.stats.baseSpeed * .22) takeOff(p, false);
       p.updateVisual(dt);
       updateCamera(dt);
       updateHUD();
@@ -1951,18 +2472,28 @@ function buildMenuPlatform() {
     if (p.gearDown && overRunway && p.pos.y < state.runwayY + 8 && p.pos.y > state.runwayY + 1.5 && forward.y < -.02) {
       p.onGround = true;
       p.pos.y = state.runwayY + 3.2;
-      p.speed *= .35;
+      p.speed *= .3;
+      p.autoThrottle = false;
       p.quat.identity();
-      showToast("着陆成功 · 起落架已放下", 1800);
-      guideSay("漂亮的三点着陆。按 S 再次起飞，或继续滑跑。", 5000);
+      showToast("着陆成功 · 按 W/B 刹车，S 再次起飞", 2000);
+      guideSay("漂亮的三点着陆。W 或 B 刹车，停稳后按 S 可以再次起飞。", 5000);
       p.updateVisual(dt);
       updateCamera(dt);
       updateHUD();
       return;
     }
-    if (p.pos.y < terrainHeight(p.pos.x, p.pos.z) + 16) {
-      playerDown();
-      return;
+    const terrain = terrainHeight(p.pos.x, p.pos.z);
+    const clearance = p.gearDown ? 8 : 14;
+    if (p.pos.y < terrain + clearance) {
+      if (p.gearDown) {
+        p.pos.y = terrain + clearance;
+        p.speed *= .65;
+        if (!state.groundWarn) { state.groundWarn = true; showToast("擦地警告 · 拉起或放下起落架着陆", 1600); }
+      } else {
+        playerDown();
+      }
+    } else if (p.pos.y > terrain + clearance + 20) {
+      state.groundWarn = false;
     }
     if (Math.abs(p.pos.x) > 10500 || Math.abs(p.pos.z) > 10500) {
       showToast("已接近战区边界", 900);
@@ -1971,32 +2502,33 @@ function buildMenuPlatform() {
     }
 
     p.fireCooldown -= dt;
+    if (p.invulnerable > 0) p.invulnerable -= dt;
     if (p.reload > 0) {
       p.reload -= dt;
-      if (p.reload <= 0) p.ammo = 1800;
+      if (p.reload <= 0) p.ammo = p.ammoMax;
     }
     if (p.overheated) {
       p.overheatTimer -= dt;
-      p.heat = Math.max(0, p.heat - dt * .48);
-      if (p.overheatTimer <= 0) { p.overheated = false; p.heat = 0; showToast("枪管冷却完成", 900); }
+      p.heat = Math.max(.6, p.heat - dt * BALANCE.heatCool);
+      if (p.overheatTimer <= 0) { p.overheated = false; p.heat = .6; showToast("枪管冷却完成", 900); }
     } else if (!(keys.fire || state.mouseDown)) {
-      p.heat = Math.max(0, p.heat - dt * .2);
+      p.heat = Math.max(0, p.heat - dt * BALANCE.heatCool);
     }
     if (state.mode === "playing" && !p.overheated && (keys.fire || state.mouseDown) && p.fireCooldown <= 0 && p.reload <= 0) {
       if (p.ammo > 0) {
         p.ammo--;
         p.fireCooldown = 1 / p.stats.fireRate;
-        p.heat = Math.min(1, p.heat + .052);
+        p.heat = Math.min(1, p.heat + 1 / (p.stats.fireRate * BALANCE.heatBurstSeconds));
         if (p.heat >= 1) {
           p.overheated = true;
-          p.overheatTimer = 3.2;
+          p.overheatTimer = BALANCE.overheatTime;
           showToast("枪管过热 · 暂停射击", 1400);
           guideSay("枪管过热了。松开扳机、做一次脱离，等冷却后再打点射。", 4500);
         }
         firePlayer();
       } else {
-        p.reload = 2.8;
-        showToast("弹药耗尽 · 自动装填", 1500);
+        p.reload = 3;
+        showToast("弹药耗尽 · 重新装填", 1500);
       }
     }
     p.updateVisual(dt);
@@ -2007,47 +2539,86 @@ function buildMenuPlatform() {
   function updateEnemy(e, dt) {
     if (!e.alive) return;
     const p = player;
-    if (!p || !p.alive) return;
+    const forward = e.forward(new THREE.Vector3());
+    if (!p || !p.alive) {
+      const level = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(e.pos, e.pos.clone().add(forward).add(new THREE.Vector3(0, .02, 0)), worldUp));
+      e.quat.slerp(level, Math.min(1, dt * .35));
+      e.speed += (e.stats.baseSpeed * .55 - e.speed) * Math.min(1, dt * .5);
+      e.velocity.copy(e.forward(new THREE.Vector3())).multiplyScalar(e.speed);
+      e.pos.addScaledVector(e.velocity, dt);
+      const deadGround = terrainHeight(e.pos.x, e.pos.z);
+      if (e.pos.y < deadGround + 30) { killEnemy(e, "crash"); return; }
+      if (e.pos.y < deadGround + 80) e.pos.y = deadGround + 80;
+      e.updateVisual(dt);
+      return;
+    }
     const dist = e.pos.distanceTo(p.pos);
+    const lowAlt = e.pos.y < terrainHeight(e.pos.x, e.pos.z) + 80;
     let aimPos = p.pos.clone();
-    if (e.pos.y < terrainHeight(e.pos.x, e.pos.z) + 220) aimPos.y += 500;
+    if (lowAlt) aimPos.y += 300;
+    if (e.health < e.maxHealth * .3) {
+      const away = e.pos.clone().sub(p.pos).normalize().multiplyScalar(220);
+      aimPos = e.pos.clone().add(away);
+      aimPos.y = Math.max(aimPos.y, terrainHeight(aimPos.x, aimPos.z) + 120);
+      e.aiState = "evade";
+    } else if (dist < 220) {
+      e.aiState = "attack";
+    } else {
+      e.aiState = "pursue";
+    }
     const targetQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(e.pos, aimPos, worldUp));
     const turnSpeed = .16 + e.cfg.turn * .0025;
     e.quat.slerp(targetQ, Math.min(1, dt * turnSpeed * 1.05));
-    const forward = e.forward(new THREE.Vector3());
+    const f2 = e.forward(new THREE.Vector3());
     let desired = e.stats.baseSpeed * (dist > 700 ? .64 : .58);
     if (dist < 190) desired *= .98;
     e.speed += (desired - e.speed) * Math.min(1, dt * .7);
-    e.velocity.copy(forward).multiplyScalar(e.speed);
-    e.pos.addScaledVector(forward, e.speed * dt);
-    if (e.pos.y < terrainHeight(e.pos.x, e.pos.z) + 28) {
-      killEnemy(e, false);
-      return;
-    }
+    e.velocity.copy(f2).multiplyScalar(e.speed);
+    e.pos.addScaledVector(f2, e.speed * dt);
+    const ground = terrainHeight(e.pos.x, e.pos.z);
+    if (e.pos.y < ground + 30) { killEnemy(e, "crash"); return; }
+    if (e.pos.y < ground + 80) e.pos.y = ground + 80;
     if (e.pos.y > 2400) e.pos.y = 2400;
     if (Math.abs(e.pos.x) > 10500 || Math.abs(e.pos.z) > 10500) {
       e.pos.x = THREE.MathUtils.clamp(e.pos.x, -10300, 10300);
       e.pos.z = THREE.MathUtils.clamp(e.pos.z, -10300, 10300);
     }
     const aimDir = p.pos.clone().sub(e.pos).normalize();
-    const aimDot = forward.dot(aimDir);
+    const aimDot = f2.dot(aimDir);
     e.fireCooldown -= dt;
-    if (dist < 850 && aimDot > .995 && e.fireCooldown <= 0) {
-      e.fireCooldown = 1.15 + Math.random() * 1.0;
-      const lead = p.pos.clone().addScaledVector(p.velocity, dist / 1000);
+    if (e.collideCooldown > 0) e.collideCooldown -= dt;
+    if (!lowAlt && e.aiState !== "evade" && dist < 850 && aimDot > .99 && e.fireCooldown <= 0) {
+      e.fireCooldown = .3 + Math.random() * .22;
+      const lead = p.pos.clone().addScaledVector(p.velocity, dist / 900);
       const dir = lead.sub(e.pos).normalize();
-      dir.x += (Math.random() - .5) * .06;
-      dir.y += (Math.random() - .5) * .06;
-      dir.z += (Math.random() - .5) * .06;
-      const muzzle = e.pos.clone().addScaledVector(forward, 3.2).add(new THREE.Vector3((Math.random() - .5) * 2.5, -.15, 0));
-      bullets.push(new Bullet(muzzle, dir.normalize(), 780 + Math.random() * 120, e, .5, 0xff765c, .07));
+      dir.x += (Math.random() - .5) * .018;
+      dir.y += (Math.random() - .5) * .018;
+      dir.z += (Math.random() - .5) * .018;
+      const burst = BALANCE.enemyBurst;
+      for (let n = 0; n < burst; n++) {
+        const spread = new THREE.Vector3((Math.random() - .5) * .030, (Math.random() - .5) * .030, (Math.random() - .5) * .030);
+        const muzzle = e.pos.clone().addScaledVector(f2, 3.2)
+          .addScaledVector(e.right(new THREE.Vector3()), (n - (burst - 1) / 2) * 1.1)
+          .add(new THREE.Vector3(0, -.15, 0));
+        bullets.push(new Bullet(muzzle, dir.clone().add(spread).normalize(), 820 + Math.random() * 120, e, BALANCE.enemyBulletDamage, 0xff765c, .07));
+      }
     }
-    if (dist < 15) {
-      p.health -= 6;
-      e.health -= 20;
-      spawnExplosion(e.pos, 0xffd07a, 12);
-      p.hitTimer = .2;
-      if (e.health <= 0) killEnemy(e, false);
+    if (dist < 16 && e.collideCooldown <= 0) {
+      e.collideCooldown = BALANCE.collisionCooldown;
+      if (p.invulnerable <= 0) {
+        p.health -= BALANCE.collisionDamagePlayer;
+        p.hitTimer = .25;
+        flashDamage();
+      }
+      e.health -= BALANCE.collisionDamageEnemy;
+      e.hitTimer = .2;
+      spawnExplosion(e.pos, 0xffd07a, 14);
+      const push = tempV2.copy(e.pos).sub(p.pos);
+      if (push.lengthSq() > .01) push.normalize(); else push.set(0, 1, 0);
+      e.pos.addScaledVector(push, 28);
+      p.pos.addScaledVector(push, -14);
+      if (e.health <= 0) killEnemy(e, "collision");
+      else if (p.health <= 0 && p.invulnerable <= 0) playerDown();
     }
     e.updateVisual(dt);
   }
@@ -2061,17 +2632,16 @@ function buildMenuPlatform() {
       if (b.owner === player) {
         for (const e of enemies) {
           if (!e.alive) continue;
-          const hitRadius = e.stats.radius + (state.locked && state.target === e ? 5.5 : 1.5);
-          if (segmentSphere(b.prev, b.pos, e.pos, hitRadius) >= 0) {
+          if (e.hitTest(b.prev, b.pos)) {
             e.health -= b.damage;
             e.hitTimer = .12;
             spawnHit(b.pos, 0xffd890);
             b.kill();
-            if (e.health <= 0) killEnemy(e, true);
+            if (e.health <= 0) killEnemy(e, "player");
             break;
           }
         }
-      } else if (player && player.alive && segmentSphere(b.prev, b.pos, player.pos, player.stats.radius) >= 0) {
+      } else if (player && player.alive && player.invulnerable <= 0 && player.hitTest(b.prev, b.pos)) {
         player.health -= b.damage;
         player.hitTimer = .16;
         spawnHit(b.pos, 0xff9b67);
@@ -2089,14 +2659,15 @@ function buildMenuPlatform() {
     const forward = p.forward(new THREE.Vector3());
     const right = p.right(new THREE.Vector3());
     const up = p.up(new THREE.Vector3());
-    for (let i = 0; i < 2; i++) {
-      const side = i === 0 ? -1 : 1;
+    const count = p.stats.projectiles;
+    for (let i = 0; i < count; i++) {
+      const offset = (i - (count - 1) / 2) * 1.05;
       const muzzle = p.pos.clone()
-        .addScaledVector(right, side * (1.9 + (p.cfg.gunCount > 4 ? .6 : 0)))
+        .addScaledVector(right, offset)
         .addScaledVector(up, -.1)
         .addScaledVector(forward, 3.2);
       const dir = aim.clone().sub(muzzle).normalize();
-      bullets.push(new Bullet(muzzle, dir, 1700, p, p.stats.damage * .75, 0xffdf8a, .07));
+      bullets.push(new Bullet(muzzle, dir, 1700, p, p.stats.damage, 0xffdf8a, .07));
       spawnParticle(muzzle, 0xffedb0, .12, new THREE.Vector3(0, 0, 0), .08);
     }
   }
@@ -2108,19 +2679,27 @@ function buildMenuPlatform() {
     );
     raycaster.setFromCamera(ndc, gameCamera);
     const ray = raycaster.ray;
-    if (state.locked && state.target && state.target.alive) {
-      const dist = state.target.pos.distanceTo(player.pos);
-      return state.target.pos.clone().addScaledVector(state.target.velocity, Math.min(1.2, dist / 1550));
-    }
+    const rayPoint = ray.at(1100, new THREE.Vector3());
     let best = Infinity;
     for (const e of enemies) {
       if (!e.alive) continue;
       const hit = new THREE.Vector3();
-      const t = ray.intersectSphere(new THREE.Sphere(e.pos, e.stats.radius + 2), hit);
+      const t = ray.intersectSphere(new THREE.Sphere(e.pos, e.stats.radius + 1), hit);
       if (t && t.distanceTo(gameCamera.position) < best) best = t.distanceTo(gameCamera.position);
     }
     if (best < Infinity) return ray.at(Math.min(best, 1500), new THREE.Vector3());
-    return ray.at(1100, new THREE.Vector3());
+    if (state.locked && state.target && state.target.alive) {
+      const to = state.target.pos.clone().sub(gameCamera.position);
+      const dist = to.length();
+      const angle = ray.direction.angleTo(to.normalize());
+      const assist = THREE.MathUtils.clamp(1 - angle / (7 * Math.PI / 180), 0, 1)
+        * THREE.MathUtils.clamp(1 - dist / 1600, 0, 1) * .38;
+      if (assist > 0) {
+        const lead = state.target.pos.clone().addScaledVector(state.target.velocity, Math.min(1.2, dist / 1700));
+        return rayPoint.lerp(lead, assist);
+      }
+    }
+    return rayPoint;
   }
 
   function acquireTarget() {
@@ -2153,6 +2732,7 @@ function buildMenuPlatform() {
   }
 
   function projectPoint(pos) {
+    gameCamera.updateMatrixWorld();
     const v = pos.clone().project(gameCamera);
     return {
       x: (v.x * .5 + .5) * window.innerWidth,
@@ -2165,10 +2745,11 @@ function buildMenuPlatform() {
     if (!player) return;
     if (state.rearView) {
       const forward = player.forward(new THREE.Vector3());
-      const camPos = player.pos.clone().addScaledVector(forward, 24).add(new THREE.Vector3(0, 8, 0));
+      const right = player.right(new THREE.Vector3());
+      const camPos = player.pos.clone().addScaledVector(forward, 18).addScaledVector(right, 8).add(new THREE.Vector3(0, 13, 0));
       gameCamera.position.lerp(camPos, 1 - Math.pow(0.001, dt));
       gameCamera.up.set(0, 1, 0);
-      gameCamera.lookAt(player.pos.clone().addScaledVector(forward, -100).add(new THREE.Vector3(0, 4, 0)));
+      gameCamera.lookAt(player.pos.clone().addScaledVector(forward, -100).add(new THREE.Vector3(0, 6, 0)));
       return;
     }
     if (player.onGround) {
@@ -2229,22 +2810,30 @@ function buildMenuPlatform() {
     g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(sweep) * R, cy + Math.sin(sweep) * R); g.stroke();
     g.restore();
     g.strokeStyle = "rgba(214,181,109,.38)"; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = "rgba(115,222,208,.55)"; g.font = "8px monospace"; g.textAlign = "center"; g.fillText("N", cx, 10);
+    g.fillStyle = "rgba(115,222,208,.55)"; g.font = "8px monospace"; g.textAlign = "center"; g.fillText("HDG", cx, 10);
   }
 
-  function updateHUD() {
+  function updateHUD(force = false) {
     if (!player) return;
-    const speed = Math.round(player.speed * 2.55);
-    const alt = Math.round(player.pos.y * 3.1);
+    const now = performance.now();
+    if (!force && now - hudLast < 66) return;
+    hudLast = now;
+    const speed = Math.round(player.speed * 3.6);
+    const terrain = terrainHeight(player.pos.x, player.pos.z);
+    const alt = Math.max(0, Math.round(player.onGround ? 0 : player.pos.y - terrain - (player.gearDown ? 8 : 14)));
     const hp = Math.max(0, Math.round(player.health));
+    const hpPct = Math.max(0, Math.round(hp / player.maxHealth * 100));
     ui.speedNum.textContent = speed;
     ui.altNum.textContent = alt;
-    ui.hpNum.textContent = hp;
-    ui.ammoNum.textContent = player.reload > 0 ? "RELOAD" : String(player.ammo);
-    ui.speedFill.style.width = Math.min(100, speed / 850 * 100) + "%";
-    ui.altFill.style.width = Math.min(100, alt / 2800 * 100) + "%";
-    ui.hpFill.style.width = Math.max(0, hp / player.maxHealth * 100) + "%";
-    ui.ammoFill.style.width = player.reload > 0 ? 0 : Math.min(100, player.ammo / 1800 * 100) + "%";
+    ui.hpNum.textContent = hpPct + "%";
+    const shots = player.stats.projectiles;
+    ui.ammoNum.textContent = player.reload > 0
+      ? "RELOAD"
+      : `${player.ammo * shots}/${player.ammoMax * shots}`;
+    ui.speedFill.style.width = Math.min(100, speed / (player.stats.baseSpeed * 1.45 * 3.6) * 100) + "%";
+    ui.altFill.style.width = Math.min(100, alt / 3000 * 100) + "%";
+    ui.hpFill.style.width = hpPct + "%";
+    ui.ammoFill.style.width = player.reload > 0 ? 0 : Math.min(100, player.ammo / player.ammoMax * 100) + "%";
     const gearDown = player.onGround || player.gearDown;
     if (ui.gearNum) ui.gearNum.textContent = gearDown ? "DOWN" : "UP";
     if (ui.gearFill) ui.gearFill.style.width = gearDown ? "100%" : "18%";
@@ -2260,9 +2849,9 @@ function buildMenuPlatform() {
       const p = projectPoint(state.target.pos);
       const dist = state.target.pos.distanceTo(player.pos);
       ui.targetName.textContent = state.target.cfg.name;
-      ui.targetDist.textContent = `${Math.round(dist * 3.1)} m · 跟踪中`;
+      ui.targetDist.textContent = `${Math.round(dist)} m · 跟踪中`;
       if (p.z > 0 && p.z < 1.01 && p.x > 0 && p.x < window.innerWidth && p.y > 0 && p.y < window.innerHeight) {
-        const size = Math.max(38, 100 - dist / 18);
+        const size = THREE.MathUtils.clamp(18000 / dist, 14, 110);
         ui.lockBox.style.left = p.x + "px";
         ui.lockBox.style.top = p.y + "px";
         ui.lockBox.style.width = size + "px";
@@ -2296,18 +2885,21 @@ function buildMenuPlatform() {
       return;
     }
     if (enemies.length === 0 && player && player.alive) {
-      if (waveTimer > 0) {
-        waveTimer -= dt;
-        if (waveTimer <= 0) {
-          if (state.wave < state.maxWaves) {
-            state.wave++;
-            spawnWave();
-          } else {
-            endGame(true);
-          }
+      if (waveTimer <= 0) waveTimer = 2.2;
+      waveTimer -= dt;
+      if (waveTimer <= 0) {
+        // 撞山只算“击毁”与 30% 分数，不计入清波；必须至少击落/撞毁一架
+        const cleared = state.waveDestroyed >= state.waveTarget && state.waveKills > 0;
+        if (cleared && state.wave >= state.maxWaves) {
+          endGame(true);
+        } else if (cleared) {
+          state.wave++;
+          spawnWave();
+        } else {
+          // 兜底：本波敌机因异常消失而未记入击毁数，补足本波
+          showToast("本波未清空 · 补充敌机", 1200);
+          spawnWave();
         }
-      } else if (waveTimer === 0 && state.kills >= state.wave * 3) {
-        waveTimer = 2.2;
       }
     }
     if (waveTimer < 0) waveTimer = 0;
@@ -2317,6 +2909,11 @@ function buildMenuPlatform() {
     if (state.mode !== "playing") return;
     gameTime += dt;
     updatePlayer(dt);
+    if (sunLight && sunTarget && player) {
+      sunLight.position.copy(player.pos).add(new THREE.Vector3(-900, 1400, 600));
+      sunTarget.position.copy(player.pos);
+      sunTarget.updateMatrixWorld();
+    }
     if (state.pendingWave && player && !player.onGround && player.alive) {
       state.pendingWave = false;
       spawnWave();
@@ -2356,9 +2953,15 @@ function buildMenuPlatform() {
   document.getElementById("againBtn").addEventListener("click", startGame);
   document.getElementById("menuBtn").addEventListener("click", returnToMenu);
 
+  const codeToKey = {
+    KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyG: "g", KeyV: "v", KeyZ: "z", KeyB: "b",
+    ShiftLeft: "shift", ShiftRight: "shift", Escape: "escape"
+  };
+  const keyName = e => codeToKey[e.code] || e.key.toLowerCase();
+
   window.addEventListener("keydown", e => {
-    const k = e.key.toLowerCase();
-    if (["w", "a", "s", "d", "shift", "escape", "v", "g", "z"].includes(k)) e.preventDefault();
+    const k = keyName(e);
+    if (["w", "a", "s", "d", "shift", "escape", "v", "g", "z", "b"].includes(k)) e.preventDefault();
     if (k === "escape") {
       if (state.mode === "playing" || state.mode === "paused") togglePause();
       return;
@@ -2390,8 +2993,17 @@ function buildMenuPlatform() {
     }
     keys[k] = true;
   });
-  window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener("keyup", e => { keys[keyName(e)] = false; });
   window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; state.mouseDown = false; });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      clock.stop();
+    } else {
+      clock.start();
+      clock.getDelta();
+    }
+  });
 
   canvas.addEventListener("mousedown", e => {
     if (state.mode !== "playing") return;
@@ -2409,7 +3021,21 @@ function buildMenuPlatform() {
   });
 
   loop();
-  window.__game = { state, menuScene, gameScene, menuCamera, gameCamera, renderer, startGame, player: () => player, enemies: () => enemies };
+  if (new URLSearchParams(location.search).has("debug")) {
+    window.__game = {
+      state, menuScene, gameScene, menuCamera, gameCamera, renderer, startGame, BALANCE,
+      player: () => player,
+      enemies: () => enemies,
+      killAll: () => enemies.slice().forEach(e => killEnemy(e, "player")),
+      killEnemy, spawnWave, respawnPlayer, takeOff, firePlayer,
+      updateBullets, updateEnemy, updateWaves, getAimPoint, updateHUD, updatePlayer, updateCamera,
+      bullets: () => bullets,
+      Bullet,
+      press: (k, v) => { keys[k] = !!v; },
+      step: (dt, frames = 1) => { for (let i = 0; i < frames; i++) if (state.mode === "playing") updateGame(dt); },
+      terrainHeight
+    };
+  }
 })();
 
 </script>
